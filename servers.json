@@ -1,0 +1,10 @@
+{
+  "servers": [
+    { "name": "Hypixel", "address": "mc.hypixel.net", "description": "The biggest Minecraft server, with SkyBlock, Bed Wars and many minigames.", "website": "https://hypixel.net" },
+    { "name": "Wynncraft", "address": "play.wynncraft.com", "description": "A massive RPG world with quests, classes and dungeons.", "website": "https://wynncraft.com" },
+    { "name": "CubeCraft", "address": "play.cubecraft.net", "description": "Minigames such as Egg Wars and Skywars.", "website": "https://cubecraft.net" },
+    { "name": "2b2t", "address": "2b2t.org", "description": "The oldest anarchy server, with no rules." },
+    { "name": "Complex Gaming", "address": "hub.mc-complex.com", "description": "Prison, Skyblock and Survival modes.", "website": "https://mc-complex.com" },
+    { "name": "Minemen Club", "address": "minemen.club", "description": "Competitive PvP, practice and Bridges.", "website": "https://minemen.club" }
+  ]
+}
