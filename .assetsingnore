@@ -1,0 +1,9 @@
+worker.js
+card.js
+wrangler.jsonc
+schema.sql
+.assetsignore
+.git
+.github
+.wrangler
+node_modules
