@@ -10,6 +10,63 @@ let capes = [];
 let publicCapes = [];
 let siteSettings = {};
 
+// Starting estimates of how hard each cape is to get, matched by name. They are my
+// guesses, not official numbers. Set "rarity" on a cape (in the admin page) to override one.
+const DEFAULT_RARITY = {
+    "15thanniversarycape": "common",
+    "auroracape": "rare",
+    "baconcape": "uncommon",
+    "birthdaycape": "rare",
+    "buildercape": "uncommon",
+    "cheapsh0tscape": "mythic",
+    "cherryblossomcape": "uncommon",
+    "chinesetranslatorcape": "epic",
+    "christmascape": "uncommon",
+    "classicmojangcape": "mythic",
+    "cobaltcape": "epic",
+    "commoncape": "common",
+    "coppercape": "uncommon",
+    "craftercape": "epic",
+    "dbcape": "mythic",
+    "followerscape": "uncommon",
+    "founderscape": "rare",
+    "herocape": "rare",
+    "homecape": "uncommon",
+    "mcc15thyearcape": "rare",
+    "menacecape": "uncommon",
+    "migratorcape": "common",
+    "millionthcustomercape": "mythic",
+    "minecon2011cape": "legendary",
+    "minecon2012cape": "legendary",
+    "minecon2013cape": "legendary",
+    "minecon2015cape": "legendary",
+    "minecon2016cape": "legendary",
+    "minecraftexperiencecape": "epic",
+    "moderatorcape": "legendary",
+    "mojangcape": "mythic",
+    "mojangofficecape": "uncommon",
+    "mojangstudioscape": "epic",
+    "moonlighttrailcape": "epic",
+    "pancape": "common",
+    "prismarinecape": "epic",
+    "progresspridecape": "uncommon",
+    "purpleheartcape": "uncommon",
+    "realmsmapmakercape": "legendary",
+    "scrollscape": "mythic",
+    "scrollschampioncape": "mythic",
+    "snowmancape": "mythic",
+    "spadecape": "epic",
+    "translatorcape": "epic",
+    "turtlecape": "rare",
+    "twistedcape": "rare",
+    "twitchcape": "uncommon",
+    "vanillacape": "uncommon",
+    "yearncape": "uncommon",
+    "zombiehorsecape": "uncommon"
+};
+
+const RARITY_LABELS = { common: "Common", uncommon: "Uncommon", rare: "Rare", epic: "Epic", legendary: "Legendary", mythic: "Mythic" };
+
 // Tool pages: #tools/<name> opens the page with this id.
 const TOOL_PAGES = { gradient: "toolGradient", skin: "toolSkin", chibi: "toolChibi", banner: "toolBanner", skinart: "toolSkinArt" };
 
@@ -63,6 +120,11 @@ async function loadSiteData() {
     capes = capes.filter(cape => cape && typeof cape === "object" && cape.name);
 
     capes.forEach(cape => {
+        if (!cape.rarity) {
+            const guess = DEFAULT_RARITY[String(cape.name).toLowerCase().replace(/[^a-z0-9]/g, "")];
+            if (guess) cape.rarity = guess;
+        }
+
         if (cape.id) return;
 
         const base = slug(cape.name);
@@ -806,6 +868,7 @@ function openCape(capeId, options = {}) {
     }
 
     addDetailSection(container, "Release Date", cape.releaseDate);
+    addDetailSection(container, "Rarity", RARITY_LABELS[cape.rarity] || "");
 
     if (typeof capeStats[cape.id] === "number") {
         addDetailSection(
@@ -1688,6 +1751,38 @@ function renderProfile(java, bedrock) {
         nameMc.textContent = "View on NameMC ↗";
         info.appendChild(nameMc);
     }
+
+    // Account rarity (from the database).
+    const rarity = java && java.tracked && java.tracked.rarity;
+
+    if (rarity && rarity.score > 0) {
+        const line = document.createElement("div");
+        line.className = "profile-rarity";
+
+        const pill = document.createElement("span");
+        pill.className = `rarity-pill tier-${rarity.tier.toLowerCase()}`;
+        pill.textContent = rarity.tier;
+
+        const text = document.createElement("span");
+        text.textContent = `${rarity.score} pts · ${rarity.capes} cape${rarity.capes === 1 ? "" : "s"} seen` +
+            (rarity.rank ? ` · Rank #${rarity.rank} of ${rarity.of}` : "");
+
+        line.append(pill, text);
+        info.appendChild(line);
+    }
+
+    // A link that shows a card (skin, name and capes) when pasted in Discord.
+    const share = document.createElement("button");
+    share.type = "button";
+    share.className = "profile-copy";
+    share.style.marginTop = "8px";
+    share.textContent = "Copy share link";
+    share.addEventListener("click", async () => {
+        const copied = await copyWalletAddress(`${location.origin}/player/${encodeURIComponent(displayName)}`);
+        share.textContent = copied ? "Link copied!" : "Copy failed";
+        setTimeout(() => { share.textContent = "Copy share link"; }, 1800);
+    });
+    info.appendChild(share);
 
     // Shows how fresh the data is, so a stale cape is easy to spot.
     const updated = (java && java.cachedAt) || (bedrock && bedrock.cachedAt);
@@ -3620,8 +3715,57 @@ function updateSkinsVisibility() {
     if (skinsBox) skinsBox.hidden = playerResult.childElementCount > 0 || !skinLists;
 }
 
+let topAccounts = null;
+
+function renderTopAccounts() {
+    skinGrid.classList.add("is-list");
+
+    const list = topAccounts && topAccounts.players ? topAccounts.players : [];
+
+    if (!list.length) {
+        skinsNote.textContent = "No accounts ranked yet. Search for players and the ones with the rarest capes will appear here.";
+        skinGrid.replaceChildren();
+        return;
+    }
+
+    skinsNote.textContent = "Accounts ranked by the capes CapeMC has seen on them, weighted by how rare each cape is.";
+
+    skinGrid.replaceChildren(...list.map((entry, index) => {
+        const row = document.createElement("a");
+        row.className = "top-row";
+        row.href = `#player/${encodeURIComponent(entry.name)}`;
+
+        const place = document.createElement("span");
+        place.className = "top-place";
+        place.textContent = `#${index + 1}`;
+
+        const name = document.createElement("span");
+        name.className = "top-name";
+        name.textContent = entry.name;
+
+        const pill = document.createElement("span");
+        pill.className = `rarity-pill tier-${String(entry.tier).toLowerCase()}`;
+        pill.textContent = entry.tier;
+
+        const score = document.createElement("span");
+        score.className = "top-score";
+        score.textContent = `${entry.score} pts`;
+
+        row.append(place, name, pill, score);
+        return row;
+    }));
+}
+
 function renderPlayerSkins() {
     if (!skinsBox || !skinLists) return;
+
+    skinGrid.classList.remove("is-list");
+
+    if (skinTab === "top") {
+        renderTopAccounts();
+        updateSkinsVisibility();
+        return;
+    }
 
     const list = skinTab === "latest" ? skinLists.latest : skinLists.popular;
 
@@ -3646,6 +3790,8 @@ async function refreshPlayerSkins() {
             skinLists = data;
             skinListsTime = Date.now();
         }
+
+        topAccounts = await fetchJson("/api/leaderboard");
     }
 
     renderPlayerSkins();
@@ -3803,9 +3949,15 @@ let realms = [];
 let serverStatus = {};
 let serverStatusTime = 0;
 let serverRefresh = null;
+let serversMissing = false;
+let realmsMissing = false;
 
 async function loadServersAndRealms() {
     const [serverData, realmData] = await Promise.all([fetchJson("servers.json"), fetchJson("realms.json")]);
+
+    // null means the file couldn't be loaded at all (usually: not uploaded).
+    serversMissing = serverData === null;
+    realmsMissing = realmData === null;
 
     servers = (serverData?.servers || []).filter(server =>
         server && server.name && /^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(server.address || "")
@@ -3954,7 +4106,9 @@ function renderServers() {
     if (!servers.length) {
         const empty = document.createElement("p");
         empty.className = "player-message";
-        empty.textContent = "No servers added yet.";
+        empty.textContent = serversMissing
+            ? "The server list couldn't be loaded. Check that servers.json is uploaded next to index.html."
+            : "No servers added yet.";
         list.replaceChildren(empty);
         return;
     }
@@ -3982,7 +4136,9 @@ function renderRealms() {
     if (!realms.length) {
         const empty = document.createElement("p");
         empty.className = "player-message";
-        empty.textContent = "No Realms added yet.";
+        empty.textContent = realmsMissing
+            ? "The Realms list couldn't be loaded. Check that realms.json is uploaded next to index.html."
+            : "No Realms added yet.";
         list.replaceChildren(empty);
         return;
     }
@@ -4131,6 +4287,13 @@ function applySettings() {
 // ========================================
 // START WEBSITE
 // ========================================
+
+// Shareable links look like /player/Name. The page itself works with #player/Name.
+const sharedPlayer = location.pathname.match(/^\/player\/([A-Za-z0-9_]{1,16})\/?$/);
+
+if (sharedPlayer) {
+    history.replaceState(null, "", `/#player/${sharedPlayer[1]}`);
+}
 
 loadSiteData().then(() => {
     applySettings();
