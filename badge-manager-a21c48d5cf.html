@@ -90,6 +90,16 @@
                 <textarea id="cDetails" class="admin-textarea"></textarea>
                 <label class="field" for="cHash">Texture hash (from "Unlisted capes seen" on the Dashboard)</label>
                 <input type="text" id="cHash" class="cm-search" placeholder="optional">
+                <label class="field" for="cRarity">Rarity (counts toward account ranking)</label>
+                <select id="cRarity" class="cm-search">
+                    <option value="">Automatic (my estimate)</option>
+                    <option value="common">Common</option>
+                    <option value="uncommon">Uncommon</option>
+                    <option value="rare">Rare</option>
+                    <option value="epic">Epic</option>
+                    <option value="legendary">Legendary</option>
+                    <option value="mythic">Mythic</option>
+                </select>
                 <label class="field" for="cOwners">Owners (optional number, shown on the site)</label>
                 <input type="number" id="cOwners" class="cm-search" min="0">
                 <div class="inline"><label><input type="checkbox" id="cPlaceholder"> Placeholder (hidden on the site)</label></div>
@@ -452,6 +462,7 @@
             $("cDesc").value = cape.description || "";
             $("cDetails").value = cape.details || "";
             $("cHash").value = cape.hash || "";
+            $("cRarity").value = cape.rarity || "";
             $("cOwners").value = cape.id && state.stats[cape.id] != null ? state.stats[cape.id] : "";
             $("cPlaceholder").checked = !!cape.placeholder;
             $("capeDelete").classList.toggle("hidden", !cape.id);
@@ -488,6 +499,8 @@
                 description: $("cDesc").value.trim(),
                 details: $("cDetails").value.trim()
             });
+
+            if ($("cRarity").value) cape.rarity = $("cRarity").value; else delete cape.rarity;
 
             const hash = $("cHash").value.trim().toLowerCase();
             if (/^[0-9a-f]{20,}$/.test(hash)) cape.hash = hash; else delete cape.hash;
