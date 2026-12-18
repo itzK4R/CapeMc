@@ -8,7 +8,7 @@
 // The data always comes from Mojang on the server, never from the visitor,
 // so nobody can send fake history.
 
-import { renderCard } from "./card.js";
+import { renderCard } from "./cards.js";
 
 const NAME_LOOKUPS = [
     name => `https://api.minecraftservices.com/minecraft/profile/lookup/name/${name}`,
