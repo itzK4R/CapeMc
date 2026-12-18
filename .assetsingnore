@@ -1,5 +1,5 @@
 worker.js
-cards.js
+card.js
 wrangler.jsonc
 schema.sql
 .assetsignore
