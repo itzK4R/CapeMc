@@ -1,4 +1,4 @@
-// Draws the share card (a PNG) for a player: their skin, name and capes.
+// Draw the share card (a PNG) for a player: their skin, name and capes.
 // It runs inside the Worker with no libraries: textures are read and the
 // picture is written by hand, and the name uses a tiny built-in pixel font.
 
